@@ -1,0 +1,6 @@
+# File rác sinh ra khi chạy server
+server/logs/
+*.log
+*.log.gz
+playit.toml
+.cache/

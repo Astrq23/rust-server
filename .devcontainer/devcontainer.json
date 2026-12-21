@@ -1,0 +1,16 @@
+{
+  "name": "pumpkin-server",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "onCreateCommand": "bash .devcontainer/setup.sh",
+  "forwardPorts": [25565],
+  "portsAttributes": {
+    "25565": {
+      "label": "minecraft-java",
+      "protocol": "tcp"
+    }
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "4gb"
+  }
+}
