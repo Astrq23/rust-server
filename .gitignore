@@ -1,6 +1,10 @@
 # File rác sinh ra khi chạy server
-server/logs/
+logs/
 *.log
 *.log.gz
 playit.toml
 .cache/
+
+# Khoá bí mật Pumpkin tự sinh mỗi máy - KHÔNG commit
+data/.pumpkin/
+nethernet-key.der

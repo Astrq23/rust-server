@@ -1,62 +1,69 @@
-# Hướng dẫn host Pumpkin trên GitHub Codespaces + playit.gg
+# Hướng dẫn host Pumpkin trên GitHub Codespaces + playit.gg + Cloudflare
 
 Mô hình:
 
 ```
-Người chơi  →  địa-chỉ.playit.gg  →  playit agent (trong Codespace)  →  Pumpkin :25565
+Người chơi  →  mc.tendomain.com  →  (Cloudflare DNS CNAME/SRV)  →  địa-chỉ.playit.gg  →  playit agent (trong Codespace)  →  Pumpkin :25565
 ```
 
-- **Codespaces**: máy chạy server. Pumpkin là một file binary Rust duy nhất, không cần Java.
-- **playit.gg**: tạo địa chỉ TCP/UDP public. Codespaces chỉ forward được HTTP, không mở được port TCP thuần ra ngoài, nên cần playit.
-- (Tuỳ chọn) **Cloudflare**: trỏ tên miền riêng về playit bằng bản ghi CNAME + SRV. Cách làm giống repo `minecraft-fabric-server`.
+- **Codespaces**: máy chạy server. Pumpkin là một file binary Rust, không cần Java và không cần EULA.
+- **playit.gg**: tạo địa chỉ public TCP/UDP. Codespaces không mở được port TCP thuần ra ngoài.
+- **Cloudflare** (tuỳ chọn): trỏ tên miền dễ nhớ về địa chỉ playit bằng CNAME + SRV.
+
+Repo này có cấu trúc giống `minecraft-fabric-server`:
+
+| Fabric                   | Repo này (Pumpkin)                                                           |
+|--------------------------|------------------------------------------------------------------------------|
+| `server.properties`      | `pumpkin.toml`                                                               |
+| `world/`                 | `world/`, chép nguyên từ repo fabric                                         |
+| `start-mc.sh`            | `start-mc.sh`: chỉ chạy server                                               |
+| `play.sh`                | `play.sh`: bật playit chạy nền và server, một lệnh                           |
+| `start.sh`, `Dockerfile` | `start.sh`, `Dockerfile`: chạy bằng Docker (Koyeb…)                          |
+| `ops.json`, `whitelist.json` | `data/ops.json`, `data/whitelist.json` (tự tạo khi chạy lần đầu)         |
 
 ---
 
-## Bước 1: Mở Codespace
+## Bước 1: Lấy playit secret để có địa chỉ cố định (làm 1 lần)
 
-1. Vào repo trên GitHub, bấm nút **Code** → tab **Codespaces** → **Create codespace on main**.
-2. Chờ build. Devcontainer sẽ tự tải bản Pumpkin mới nhất (kèm kiểm tra SHA-256) và `playit` vào `~/bin`.
-3. Kiểm tra: `ls ~/bin` phải có `pumpkin` và `playit`.
+Mỗi Codespace mới là một máy mới. Nếu không có secret, playit sẽ coi đó là một agent mới, và **địa chỉ server sẽ đổi**. Lưu secret vào Codespaces thì mọi Codespace dùng chung một agent, nên địa chỉ giữ nguyên.
 
-> ⚠️ Codespaces miễn phí có giới hạn giờ mỗi tháng (tính theo core-giờ: máy 2 core thì được khoảng 60 giờ) và **tự tắt sau 30 phút không hoạt động**. Khi đó server cũng tắt theo. Repo để máy 2 core / 4 GB cho tiết kiệm, vì Pumpkin rất nhẹ.
+1. Vào https://playit.gg, đăng nhập, rồi **Add Agent** và chọn loại **Docker**. Copy giá trị `SECRET_KEY` mà nó hiện ra.
+   (Nếu bạn đã có agent từ server fabric thì dùng lại secret đó. Địa chỉ sẽ y như cũ, chỉ nhớ đừng chạy 2 server cùng lúc.)
+2. Trên web playit, ở agent đó: **Add Tunnel → Minecraft Java**, local `127.0.0.1:25565`.
+3. Trên GitHub: **Settings (của tài khoản) → Codespaces → Secrets → New secret**:
+   - Name: `PLAYIT_SECRET`
+   - Value: secret vừa copy
+   - Repository access: chọn repo `rust-server`
 
-## Bước 2: Chạy server (Terminal 1)
+> Khi tạo Codespace, GitHub cũng sẽ nhắc bạn nhập `PLAYIT_SECRET`, vì nó được khai báo trong `devcontainer.json`.
+
+## Bước 2: Mở Codespace
+
+1. Vào repo, bấm **Code → Codespaces → Create codespace on main**.
+2. Chờ build. `setup.sh` sẽ tự tải Pumpkin bản mới nhất (có kiểm tra SHA-256) và `playit` vào `~/bin`.
+
+> ⚠️ Codespaces miễn phí tính giờ theo core: máy 2 core được khoảng 60 giờ/tháng. Codespace **tự tắt sau 30 phút không hoạt động**, và server tắt theo. Đây là môi trường để chơi tạm, không chạy 24/7 được.
+
+## Bước 3: Chạy (1 lệnh)
 
 ```bash
-bash start-mc.sh
+./play.sh
 ```
 
-- Server chạy trong thư mục `server/`. Lần chạy đầu, Pumpkin tự tạo file config (`.toml`) và thế giới trong thư mục này.
-- Server nghe ở `localhost:25565` (Java Edition).
-- Muốn chỉnh config (online-mode, số người chơi, seed…), hãy sửa các file `.toml` mà Pumpkin tạo trong `server/` rồi khởi động lại server.
+- Lệnh này ghi `PLAYIT_SECRET` vào `~/.config/playit_gg/playit.toml`, bật playit chạy nền (log ở `playit.log`), rồi bật Pumpkin.
+- Thấy `Server is now running` là vào được. Hãy dùng địa chỉ playit (hoặc tên miền Cloudflare) để vào.
 
-## Bước 3: Chạy playit (Terminal 2)
-
-Mở terminal mới (dấu `+` trong panel Terminal), rồi chạy:
-
-```bash
-~/bin/playit
-```
-
-- Lần đầu, playit in ra một **link claim** (ví dụ `https://playit.gg/claim/xxxx`). Mở link, đăng nhập playit, rồi bấm **Claim agent**.
-- Trên web playit, vào **Tunnels → Add Tunnel → Minecraft Java** và trỏ local về `127.0.0.1:25565`.
-- playit cấp cho bạn một địa chỉ, ví dụ `something.craft.playit.gg` hoặc `something.playit.gg:54321`. Dán địa chỉ đó vào Minecraft (Multiplayer → Add Server).
-
-> 💡 Pumpkin còn hỗ trợ **Bedrock** (UDP 19132). Muốn cho người chơi Bedrock vào, hãy thêm một tunnel **Minecraft Bedrock** trỏ về `127.0.0.1:19132`.
+Nếu chỉ muốn chạy server mà không cần playit: `bash start-mc.sh`.
 
 ## Bước 4 (tuỳ chọn): Trỏ tên miền qua Cloudflare
 
-Giả sử bạn muốn dùng `mc.tendomain.com`, và playit cấp cho bạn `your-id.craft.playit.gg:54321`.
+Giả sử bạn muốn dùng `mc.tendomain.com`, và playit cấp `your-id.craft.playit.gg:54321`.
 
-Vào **Cloudflare → domain của bạn → DNS → Add record**:
-
-**1) CNAME** (chọn DNS only, tức là bấm cho đám mây cam chuyển sang xám):
+**1) CNAME** (chọn DNS only, tức là đám mây xám):
 
 | Type  | Name | Target                    | Proxy            |
 |-------|------|---------------------------|------------------|
 | CNAME | `mc` | `your-id.craft.playit.gg` | DNS only ☁️(xám) |
-
-Khi đó người chơi vào bằng `mc.tendomain.com:54321`.
 
 **2) SRV** (để người chơi khỏi phải gõ port):
 
@@ -66,17 +73,33 @@ Khi đó người chơi vào bằng `mc.tendomain.com:54321`.
 
 Sau đó người chơi chỉ cần gõ **`mc.tendomain.com`**.
 
-> ❗ Cloudflare bản miễn phí KHÔNG proxy được Minecraft (TCP thuần), nên luôn để **DNS only**. Nếu port của playit thay đổi, hãy sửa lại Port trong bản ghi SRV.
+> ❗ Cloudflare bản miễn phí KHÔNG proxy được Minecraft (TCP thuần), nên luôn để **DNS only**.
 
-## Lưu thế giới
+---
 
-Codespace bị xoá thì dữ liệu mất theo. Vì vậy, thỉnh thoảng hãy commit thư mục `server/` lên GitHub:
+## Thế giới (world/)
 
-```bash
-git add server && git commit -m "Backup world" && git push
-```
+- `world/` được chép nguyên từ repo `minecraft-fabric-server`. Đã chạy thử: Pumpkin nạp được cả overworld, nether và end.
+- **Block, item và dimension của mod** (như `superbwarfare:*`, `mahoutsukai`…) Pumpkin không biết, nên các chỗ đó sẽ thiếu hoặc thành block trống. Pumpkin là server vanilla, không chạy mod Fabric.
+- `pumpkin.toml` để `[world.chunk] type = "anvil"` và nén `ZLib`, tức là giữ đúng định dạng `.mca` vanilla như Fabric. Nhờ vậy world vẫn mang ngược về Fabric được. **Đừng đổi sang `"pump"`**, vì đó là định dạng riêng của Pumpkin và chỉ chuyển được một chiều.
+- **Lưu world** (Codespace bị xoá thì mất). Tắt server trước (gõ `stop` hoặc Ctrl+C), rồi chạy:
+  ```bash
+  git add world data pumpkin.toml && git commit -m "Backup world" && git push
+  ```
+- Muốn dùng thế giới khác: thay thư mục `world/` bằng một world vanilla bất kỳ (phải có `level.dat`). Muốn tạo world mới: xoá `world/`, đổi `seed` trong `pumpkin.toml` nếu muốn, rồi chạy lại.
 
-(Nên tắt server trước khi commit để file thế giới không bị ghi dở.)
+## Cấu hình (pumpkin.toml)
+
+Đã chuyển từ `server.properties` của fabric sang: độ khó Hard, `online_mode = false` (cho phép tài khoản không chính chủ), tối đa 5 người, view distance 10, simulation distance 5, cho bay, spawn protection 0, cùng motd như cũ. Telemetry của Pumpkin đã tắt.
+
+> Lưu ý: Pumpkin tự ghi lại `pumpkin.toml` khi chạy (thêm giá trị mặc định, **xoá comment**). Vì vậy đừng ghi chú trong file đó.
+
+- **OP cho mình**: trong console server gõ `op <tên_nhân_vật>`.
+
+## Mod / plugin
+
+- **Không** chạy được mod Fabric/Forge (`.jar`).
+- Pumpkin có hệ thống plugin riêng (thư mục `plugins/`). Plugin được viết bằng Rust/WebAssembly qua `pumpkin-plugin-api`, nhưng tính năng này vẫn đang phát triển và còn ít plugin.
 
 ## Cập nhật Pumpkin
 
@@ -84,14 +107,12 @@ git add server && git commit -m "Backup world" && git push
 bash .devcontainer/setup.sh
 ```
 
-Lệnh này tải lại bản release mới nhất. Phiên bản Minecraft của client phải khớp với phiên bản mà Pumpkin hỗ trợ (xem trang Releases của pumpkin-mc/pumpkin).
+Client Minecraft phải khớp phiên bản Pumpkin hỗ trợ. Bản hiện tại 0.3.0 dùng Java **26.4**, Bedrock **1.26.70**.
 
 ## Mẹo
 
-- **Chạy nền** để đóng tab terminal mà server vẫn chạy:
+- **Chạy nền** bằng `tmux`:
   ```bash
-  tmux new -d -s mc 'bash start-mc.sh'
-  tmux new -d -s playit '~/bin/playit'
-  tmux attach -t mc        # xem console; Ctrl+B rồi D để thoát ra
+  tmux new -s mc './play.sh'      # Ctrl+B rồi D để thoát ra, tmux attach -t mc để vào lại
   ```
-- Pumpkin vẫn đang phát triển, nên một số tính năng vanilla có thể chưa có hoặc còn lỗi.
+- **Bedrock**: Pumpkin cũng nghe UDP 19132. Muốn cho người chơi Bedrock vào, thêm một tunnel **Minecraft Bedrock** trên playit, trỏ về `127.0.0.1:19132`.

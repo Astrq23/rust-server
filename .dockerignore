@@ -1,0 +1,6 @@
+.git
+.devcontainer
+logs
+*.log
+data/.pumpkin
+nethernet-key.der

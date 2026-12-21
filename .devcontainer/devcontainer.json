@@ -5,8 +5,14 @@
   "forwardPorts": [25565],
   "portsAttributes": {
     "25565": {
-      "label": "minecraft-java",
+      "label": "minecraft",
       "protocol": "tcp"
+    }
+  },
+  "secrets": {
+    "PLAYIT_SECRET": {
+      "description": "Secret key của playit agent (giữ địa chỉ server cố định giữa các Codespace).",
+      "documentationUrl": "https://playit.gg"
     }
   },
   "hostRequirements": {

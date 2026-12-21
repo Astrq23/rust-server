@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
-# Chạy Pumpkin server. Thế giới, config, log... nằm trong thư mục server/.
-set -euo pipefail
-
+# Khởi động Pumpkin server (dùng cho Codespaces / máy local).
+# Pumpkin đọc pumpkin.toml và thế giới world/ ở thư mục này. Không cần Java, không cần EULA.
+set -e
 cd "$(dirname "$0")"
 
 if [ ! -x "$HOME/bin/pumpkin" ]; then
-  echo ">> Chưa có ~/bin/pumpkin, đang cài..."
   bash .devcontainer/setup.sh
 fi
 
-mkdir -p server
-cd server
 exec "$HOME/bin/pumpkin"
